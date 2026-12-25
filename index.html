@@ -2,8 +2,17 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="description" content="إنجاز — تطبيق أنيق لإدارة المهام اليومية والأولويات والمواعيد باللغتين العربية والإنجليزية" />
+  <meta name="theme-color" content="#090c10" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="إنجاز" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
   <title>إنجاز | Enjaz — إدارة المهام اليومية</title>
   <style>
     /* Design System — Sleek Dark (scoped to .app-shell to respect host root tokens) */
@@ -1418,6 +1427,10 @@
       </div>
 
       <div class="sidebar-footer">
+        <button class="tool-btn" id="installAppBtn" style="display:none;width:100%;border-color:rgba(16,185,129,0.35);background:rgba(16,185,129,0.1);color:#34d399;font-weight:600;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><polyline points="7 10 12 15 17 10"/><rect x="4" y="18" width="16" height="3" rx="1"/></svg>
+          <span id="installAppLabel">تثبيت التطبيق</span>
+        </button>
         <div class="sidebar-tools">
           <button class="tool-btn" id="exportBtn">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -1663,6 +1676,7 @@
           addCategory: 'إضافة تصنيف',
           export: 'تصدير',
           import: 'استيراد',
+          installApp: 'تثبيت التطبيق',
           shortcutHint: '<span class="kbd">N</span> مهمة جديدة · <span class="kbd">/</span> بحث',
           searchPlaceholder: 'ابحث في المهام...',
           langSwitch: 'EN',
@@ -1764,6 +1778,7 @@
           addCategory: 'Add Category',
           export: 'Export',
           import: 'Import',
+          installApp: 'Install App',
           shortcutHint: '<span class="kbd">N</span> New task · <span class="kbd">/</span> Search',
           searchPlaceholder: 'Search tasks...',
           langSwitch: 'عربي',
@@ -2165,6 +2180,8 @@
         document.getElementById('addCategoryBtn').title = tr.addCategory;
         document.getElementById('exportLabel').textContent = tr.export;
         document.getElementById('importLabel').textContent = tr.import;
+        const installLbl = document.getElementById('installAppLabel');
+        if (installLbl) installLbl.textContent = tr.installApp;
         document.getElementById('shortcutHint').innerHTML = tr.shortcutHint;
         document.getElementById('searchInput').placeholder = tr.searchPlaceholder;
         document.getElementById('langToggleText').textContent = tr.langSwitch;
@@ -3071,6 +3088,33 @@
       loadState();
       bindEvents();
       render();
+
+      /* PWA: Install prompt & offline Service Worker */
+      let deferredInstallPrompt = null;
+      const installBtn = document.getElementById('installAppBtn');
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        if (installBtn) installBtn.style.display = 'inline-flex';
+      });
+      if (installBtn) {
+        installBtn.addEventListener('click', async () => {
+          if (!deferredInstallPrompt) return;
+          deferredInstallPrompt.prompt();
+          await deferredInstallPrompt.userChoice;
+          deferredInstallPrompt = null;
+          installBtn.style.display = 'none';
+        });
+      }
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        if (installBtn) installBtn.style.display = 'none';
+      });
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
     })();
   </script>
 </body>
