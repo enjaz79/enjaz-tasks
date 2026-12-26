@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://enjaz79.github.io/enjaz-tasks/sitemap.xml
